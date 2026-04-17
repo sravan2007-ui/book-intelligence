@@ -89,7 +89,19 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   })
   if (!res.ok) {
     const error = await res.json().catch(() => ({ detail: res.statusText }))
-    throw new Error(error.error || error.detail || `API error ${res.status}`)
+    
+    let errorMsg = error.error || error.detail
+    if (!errorMsg && typeof error === 'object') {
+      const keys = Object.keys(error)
+      if (keys.length > 0) {
+        const firstValue = error[keys[0]]
+        errorMsg = Array.isArray(firstValue) 
+          ? `${keys[0]}: ${firstValue[0]}`
+          : `${keys[0]}: ${firstValue}`
+      }
+    }
+    
+    throw new Error(errorMsg || `API error ${res.status}`)
   }
   return res.json()
 }

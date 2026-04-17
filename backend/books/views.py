@@ -331,8 +331,9 @@ def stats(request):
         'total_chunks': vector_count,
         'total_qa_sessions': ChatHistory.objects.count(),
         'genres': list(
-            Book.objects.values_list('genre', flat=True)
+            Book.objects.order_by('genre')
+            .values_list('genre', flat=True)
             .distinct()
-            .exclude(genre='')[:20]
+            .exclude(genre__in=['', 'Add a comment'])[:20]
         ),
     })

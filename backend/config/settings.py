@@ -110,10 +110,9 @@ REST_FRAMEWORK = {
     ],
 }
 
-# LM Studio configuration
-LM_STUDIO_BASE_URL = os.getenv('LM_STUDIO_BASE_URL', 'http://localhost:1234/v1')
-LM_STUDIO_API_KEY = os.getenv('LM_STUDIO_API_KEY', 'lm-studio')
-LM_STUDIO_MODEL = os.getenv('LM_STUDIO_MODEL', 'local-model')
+# OpenAI API configuration
+OPENAI_API_KEY = os.getenv('OPENAI_API_KEY', '')
+OPENAI_MODEL = os.getenv('OPENAI_MODEL', 'gpt-4o-mini')
 
 # ChromaDB
 CHROMA_PERSIST_DIR = os.path.join(BASE_DIR, 'chroma_db')

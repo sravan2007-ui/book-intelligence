@@ -64,11 +64,8 @@ def get_chroma_collection():
 
 
 def get_llm_client() -> OpenAI:
-    """Return LM Studio OpenAI-compatible client."""
-    return OpenAI(
-        base_url=settings.LM_STUDIO_BASE_URL,
-        api_key=settings.LM_STUDIO_API_KEY,
-    )
+    """Return the official OpenAI client."""
+    return OpenAI(api_key=settings.OPENAI_API_KEY)
 
 
 # -------------------------------------------------------------------
@@ -285,7 +282,7 @@ Mention the specific book titles you are drawing information from."""
     try:
         client = get_llm_client()
         response = client.chat.completions.create(
-            model=settings.LM_STUDIO_MODEL,
+            model=settings.OPENAI_MODEL,
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
@@ -295,11 +292,11 @@ Mention the specific book titles you are drawing information from."""
         )
         answer = response.choices[0].message.content.strip()
     except Exception as e:
-        logger.warning(f"LM Studio unavailable for RAG query: {e}")
+        logger.warning(f"OpenAI API unavailable for RAG query: {e}")
         answer = (
             f"Based on the library, relevant information was found in: "
             f"{', '.join(s['title'] for s in sources[:3])}. "
-            f"(Note: LM Studio is not running — start it to get full AI-generated answers.)"
+            f"(Note: Please add your OPENAI_API_KEY to the .env file to get full ChatGPT-generated answers!)"
         )
 
     return {

@@ -19,11 +19,8 @@ logger = logging.getLogger(__name__)
 
 
 def get_llm_client() -> OpenAI:
-    """Return an OpenAI client pointed at LM Studio's local server."""
-    return OpenAI(
-        base_url=settings.LM_STUDIO_BASE_URL,
-        api_key=settings.LM_STUDIO_API_KEY,
-    )
+    """Return the official OpenAI client."""
+    return OpenAI(api_key=settings.OPENAI_API_KEY)
 
 
 def call_llm(prompt: str, system: str = "You are a helpful book analyst.", max_tokens: int = 300) -> str:
@@ -34,7 +31,7 @@ def call_llm(prompt: str, system: str = "You are a helpful book analyst.", max_t
     try:
         client = get_llm_client()
         response = client.chat.completions.create(
-            model=settings.LM_STUDIO_MODEL,
+            model=settings.OPENAI_MODEL,
             messages=[
                 {"role": "system", "content": system},
                 {"role": "user", "content": prompt},
@@ -44,8 +41,8 @@ def call_llm(prompt: str, system: str = "You are a helpful book analyst.", max_t
         )
         return response.choices[0].message.content.strip()
     except Exception as e:
-        logger.warning(f"LM Studio not available ({e}). Using fallback.")
-        return f"[LM Studio offline] {prompt[:100]}..."
+        logger.warning(f"OpenAI API not available ({e}). Using fallback.")
+        return f"[Pending API Key] {prompt[:50]}..."
 
 
 def get_or_generate_insight(book: Book, insight_type: str) -> str:
@@ -69,7 +66,7 @@ def get_or_generate_insight(book: Book, insight_type: str) -> str:
         insight_type=insight_type,
         defaults={
             'content': content,
-            'model_used': settings.LM_STUDIO_MODEL,
+            'model_used': settings.OPENAI_MODEL,
         },
     )
     return content
@@ -223,7 +220,7 @@ def process_book_insights(book: Book) -> dict:
         insight_type='sentiment',
         defaults={
             'content': f"{sentiment_result['label']} (score: {sentiment_result['score']:.2f})",
-            'model_used': settings.LM_STUDIO_MODEL,
+            'model_used': settings.OPENAI_MODEL,
         },
     )
 
