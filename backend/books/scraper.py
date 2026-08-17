@@ -5,19 +5,21 @@ Supports multi-page scraping across all categories.
 Uses caching: skips books already present in the database.
 """
 
+import os
+import sys
 import time
 import logging
 from selenium import webdriver
-from selenium.webdriver.common.by import By
 from selenium.webdriver.chrome.options import Options
-from selenium.webdriver.chrome.service import Service
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import TimeoutException, NoSuchElementException
 from bs4 import BeautifulSoup
-import requests
 
-from .models import Book
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
+try:
+    from models import db, Book
+except ImportError:
+    from ..models import db, Book
+
 
 logger = logging.getLogger(__name__)
 
@@ -108,7 +110,6 @@ def scrape_books(max_pages: int = 5, category: str = '', progress_callback=None)
     try:
         driver = get_chrome_driver(headless=True)
 
-        # Determine start URL
         if category:
             start_url = f"{BASE_URL}/catalogue/category/books/{category}/page-1.html"
         else:
@@ -138,7 +139,6 @@ def scrape_books(max_pages: int = 5, category: str = '', progress_callback=None)
                     title_tag = card.select_one('h3 > a')
                     title = title_tag['title'] if title_tag else 'Unknown Title'
 
-                    # Build absolute book URL
                     relative_href = title_tag['href'] if title_tag else ''
                     if 'catalogue/' in relative_href:
                         book_url = f"{BASE_URL}/{relative_href}"
@@ -147,7 +147,8 @@ def scrape_books(max_pages: int = 5, category: str = '', progress_callback=None)
                     book_url = book_url.replace('../', '')
 
                     # Check cache: skip if already in DB
-                    if Book.objects.filter(book_url=book_url).exists():
+                    existing = Book.query.filter_by(book_url=book_url).first()
+                    if existing:
                         results['skipped'] += 1
                         continue
 
@@ -161,13 +162,13 @@ def scrape_books(max_pages: int = 5, category: str = '', progress_callback=None)
                     price_text = price_tag.text.strip() if price_tag else '£0.00'
                     price = float(price_text.replace('£', '').replace('Â', '').strip() or 0)
 
-                    # --- Fetch detail page for description + genre + reviews ---
+                    # --- Fetch detail page ---
                     detail = parse_book_detail(driver, book_url)
 
-                    # --- Save to MySQL ---
-                    book = Book.objects.create(
+                    # --- Save to DB ---
+                    book = Book(
                         title=title,
-                        author='Unknown',  # books.toscrape.com doesn't list authors
+                        author='Unknown',
                         rating=rating,
                         reviews=detail['reviews'],
                         price=price,
@@ -175,16 +176,20 @@ def scrape_books(max_pages: int = 5, category: str = '', progress_callback=None)
                         genre=detail['genre'],
                         book_url=book_url,
                     )
+                    db.session.add(book)
+                    db.session.commit()
+
                     results['added'] += 1
                     results['books'].append(book.id)
                     logger.info(f"  ✓ Added: {title}")
 
                 except Exception as e:
+                    db.session.rollback()
                     results['errors'] += 1
                     logger.error(f"  ✗ Error processing book: {e}")
                     continue
 
-            # Navigate to next catalogue page
+            # Navigate to next page
             next_btn = soup.select_one('li.next > a')
             if next_btn:
                 next_href = next_btn['href']
@@ -195,7 +200,7 @@ def scrape_books(max_pages: int = 5, category: str = '', progress_callback=None)
                 current_url = base + next_href
                 page_num += 1
             else:
-                current_url = None  # No more pages
+                current_url = None
 
     except Exception as e:
         logger.error(f"Fatal scraping error: {e}")

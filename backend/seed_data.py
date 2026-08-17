@@ -1,21 +1,9 @@
-#!/usr/bin/env python3
-"""
-seed_data.py
-Seeds the database with 15 sample books for demonstration purposes.
-Run this if you don't want to wait for the Selenium scraper.
-
-Usage:
-    cd backend
-    DJANGO_SETTINGS_MODULE=config.settings python3 seed_data.py
-"""
-
-import os, sys, django
-
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
+import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-django.setup()
 
-from books.models import Book
+from app import app
+from models import db, Book
+
 
 SAMPLE_BOOKS = [
     {
@@ -217,22 +205,26 @@ SAMPLE_BOOKS = [
 
 
 def seed():
-    added = 0
-    skipped = 0
-    for data in SAMPLE_BOOKS:
-        if Book.objects.filter(book_url=data['book_url']).exists():
-            print(f"  SKIP: {data['title']}")
-            skipped += 1
-            continue
-        Book.objects.create(
-            is_processed=True,
-            **data,
-        )
-        print(f"  ADD:  {data['title']}")
-        added += 1
+    with app.app_context():
+        added = 0
+        skipped = 0
+        for data in SAMPLE_BOOKS:
+            existing = Book.query.filter_by(book_url=data['book_url']).first()
+            if existing:
+                print(f"  SKIP: {data['title']}")
+                skipped += 1
+                continue
+            book = Book(
+                is_processed=True,
+                **data
+            )
+            db.session.add(book)
+            print(f"  ADD:  {data['title']}")
+            added += 1
 
-    print(f"\n✅ Done! Added {added}, skipped {skipped}.")
-    print(f"   Total books in DB: {Book.objects.count()}")
+        db.session.commit()
+        print(f"\n✅ Done! Added {added}, skipped {skipped}.")
+        print(f"   Total books in DB: {Book.query.count()}")
 
 
 if __name__ == '__main__':

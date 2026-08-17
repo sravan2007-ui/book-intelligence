@@ -10,7 +10,7 @@
 
 | Layer | Technology |
 |-------|-----------|
-| **Backend** | Django 4.2 + Django REST Framework |
+| **Backend** | Flask 3.0 + Flask-SQLAlchemy |
 | **Database** | MySQL 8 (metadata) + ChromaDB (vector embeddings) |
 | **Embeddings** | `sentence-transformers` — `all-MiniLM-L6-v2` |
 | **LLM** | LM Studio (local, OpenAI-compatible API) |
@@ -37,20 +37,12 @@
 ```
 Assignment/
 ├── backend/
-│   ├── manage.py
+│   ├── app.py                # Main Flask REST API server
+│   ├── models.py             # SQLAlchemy models (Book, BookChunk, AIInsight, ChatHistory)
 │   ├── requirements.txt
 │   ├── seed_data.py          # Sample data seeder (15 books)
 │   ├── index_books.py        # Index books into ChromaDB
-│   ├── config/
-│   │   ├── __init__.py       # PyMySQL patch
-│   │   ├── settings.py
-│   │   ├── urls.py
-│   │   └── wsgi.py
 │   └── books/
-│       ├── models.py         # Book, BookChunk, AIInsight, ChatHistory
-│       ├── serializers.py    # DRF serializers
-│       ├── views.py          # REST API endpoints
-│       ├── urls.py           # URL routing
 │       ├── scraper.py        # Selenium scraper
 │       ├── ai_insights.py    # LM Studio AI insight generation
 │       └── rag_pipeline.py   # ChromaDB + embeddings + RAG
@@ -111,17 +103,14 @@ pip install -r requirements.txt
 cp .env.example .env
 # Edit .env with your MySQL credentials
 
-# Run migrations
-python manage.py migrate
-
 # (Optional) Seed sample data
-python manage.py seed_data   # or: python seed_data.py
+python seed_data.py
 
 # Index books into ChromaDB
 python index_books.py
 
-# Start Django server
-python manage.py runserver 8000
+# Start Flask server
+python app.py
 ```
 
 ---

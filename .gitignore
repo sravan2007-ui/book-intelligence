@@ -18,34 +18,38 @@ env/
 .venv/
 ENV/
 
-# Django
+# Django / SQLite / Logs
 *.log
 local_settings.py
 db.sqlite3
+app.db
 media/
 
-# Environment variables
+# Environment variables (CRITICAL: Do NOT commit secrets)
 .env
+*.env
 .env.local
 .env.production
+backend/.env
 
-# ChromaDB
+# ChromaDB vector store
 chroma_db/
+backend/chroma_db/
 
 # Node.js
 node_modules/
+frontend/node_modules/
 .next/
+frontend/.next/
 out/
 .DS_Store
 *.tgz
 
-# IDE
+# IDE & OS
 .idea/
 .vscode/
 *.swp
 *.swo
-
-# OS
 .DS_Store
 Thumbs.db
 
