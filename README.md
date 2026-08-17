@@ -10,12 +10,13 @@
 
 | Layer | Technology |
 |-------|-----------|
+| **Frontend** | React.js (Next.js 14) + Tailwind CSS |
 | **Backend** | Flask 3.0 + Flask-SQLAlchemy |
 | **Database** | MySQL 8 (metadata) + ChromaDB (vector embeddings) |
 | **Embeddings** | `sentence-transformers` — `all-MiniLM-L6-v2` |
-| **LLM** | LM Studio (local, OpenAI-compatible API) |
+| **LLM** | Google Gemini API (`gemini-2.5-flash`) via LangChain |
 | **Scraper** | Selenium + BeautifulSoup4 (books.toscrape.com) |
-| **Frontend** | Next.js 14 + Tailwind CSS |
+
 
 ---
 
